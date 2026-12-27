@@ -9,7 +9,7 @@
 
 **Real-time AI-powered gym form coach** built with **Streamlit**, **MediaPipe Pose Landmarker**, **OpenCV**, **WebRTC**, **Groq LLM**, and **gTTS**. Get live skeleton tracking, automatic rep & set counting, proactive voice coaching cues, SQLite workout persistence, and an interactive **Workout Analytics Dashboard**.
 
-🌐 **Live App:** [https://ai-gym-coach-rohhitfx.streamlit.app](https://ai-gym-coach-rohhitfx.streamlit.app)
+🌐 **Live App (Railway):** [https://ai-gym-coach-rohhitfx-production.up.railway.app](https://ai-gym-coach-rohhitfx-production.up.railway.app) · **Backup (Streamlit Cloud):** [https://ai-gym-coach-rohhitfx.streamlit.app](https://ai-gym-coach-rohhitfx.streamlit.app)
 
 ---
 
