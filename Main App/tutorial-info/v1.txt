@@ -1,0 +1,17 @@
+My Github Account
+https://github.com/Rohhitfx
+
+Landing Page Repo
+https://github.com/Rohhitfx/ai-gym-coach/tree/main/LandingPage
+
+Main Web Repo
+https://github.com/Rohhitfx/ai-gym-coach
+
+My Linked Account (If you want to connect)
+https://www.linkedin.com/in/rohit-lande-46b979456/
+
+Streamlit Hosted Web
+https://ai-gym-coach-rohhitfx.streamlit.app/
+
+Netlify Hosted Web
+https://ai-gym-coach-rohhitfx.streamlit.app/

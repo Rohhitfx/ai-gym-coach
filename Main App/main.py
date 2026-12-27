@@ -1,0 +1,374 @@
+import os
+import time
+import streamlit as st
+from groq import Groq
+from streamlit_webrtc import webrtc_streamer, WebRtcMode
+
+from services.auth.login_wall import render_login_wall
+from services.coaching.llm import LLMCoach
+from services.coaching.tts import TextToSpeech
+from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
+from services.config.workout_config import EXERCISE_OPTIONS
+from services.persistence.exercise_repository import get_users_exercises, init_db
+from services.state.session_defaults import initial_session_defaults
+from services.tracking.analytics import (
+    aggregate_history,
+    build_history_dataframe,
+    compute_kpis,
+    daily_reps_trend,
+    dataframe_to_csv_bytes,
+    reps_by_exercise,
+)
+from services.tracking.metrics import sync_metrics_update
+from services.ui.style_loader import inject_local_font, inject_webrtc_styles, load_css
+from services.vision.exercise_video_processor import VideoProcessorClass
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _get_groq_api_key() -> str:
+    api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not api_key:
+        try:
+            if hasattr(st, "secrets") and "GROQ_API_KEY" in st.secrets:
+                api_key = str(st.secrets["GROQ_API_KEY"]).strip()
+        except Exception:
+            api_key = ""
+    return api_key
+
+
+def _get_groq_model() -> str | None:
+    model = os.environ.get("GROQ_MODEL", "").strip()
+    if not model:
+        try:
+            if hasattr(st, "secrets") and "GROQ_MODEL" in st.secrets:
+                model = str(st.secrets["GROQ_MODEL"]).strip()
+        except Exception:
+            model = ""
+    return model or None
+
+
+def _logout_user() -> None:
+    for key in [
+        "user_id",
+        "username",
+        "workout_started",
+        "workout_completed",
+        "workout_complete",
+        "reps",
+        "current_set_reps",
+        "sets_completed",
+        "last_saved_sets_completed",
+        "last_notified_sets_completed",
+        "last_notified_workout_complete",
+        "audio_to_play",
+        "coach_feedback",
+        "voice_pipeline",
+        "groq_key_missing",
+    ]:
+        st.session_state.pop(key, None)
+    st.rerun()
+
+
+def main():
+    st.set_page_config(
+        page_icon="🏋️‍♀️",
+        page_title="AI Gym Trainer",
+        initial_sidebar_state="expanded",
+        layout="centered",
+    )
+
+    load_css(os.path.join(APP_DIR, "static", "style.css"))
+    inject_local_font(os.path.join(APP_DIR, "static", "AdobeClean.otf"), "AdobeClean")
+
+    init_db()
+
+    if not render_login_wall():
+        return
+
+    initial_session_defaults()
+
+    if "voice_pipeline" not in st.session_state:
+        api_key = _get_groq_api_key()
+        if not api_key:
+            st.session_state.voice_pipeline = None
+            st.session_state.groq_key_missing = True
+        else:
+            try:
+                groq_client = Groq(api_key=api_key)
+                llm_coach = LLMCoach(groq_client, model=_get_groq_model())
+                tts = TextToSpeech()
+                st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
+                st.session_state.groq_key_missing = False
+            except Exception:
+                st.session_state.voice_pipeline = None
+                st.session_state.groq_key_missing = True
+
+    workout_started = st.session_state.get("workout_started", False)
+
+    with st.sidebar:
+        st.title("🏋️‍♂️ AI Gym Trainer")
+
+        if st.session_state.username:
+            st.caption(f"👤 Logged in as **{st.session_state.username}**")
+
+        if st.button("Switch User / Logout", key="logout_button", width="stretch"):
+            _logout_user()
+
+        if st.session_state.get("groq_key_missing", False):
+            st.caption(
+                "AI voice coaching disabled — add `GROQ_API_KEY` in Secrets to enable."
+            )
+
+        st.divider()
+
+        st.subheader("Workout Plan")
+
+        if not workout_started:
+            plan_exercise = st.selectbox(
+                "Exercise", options=EXERCISE_OPTIONS, key="plan_exercise"
+            )
+
+            plan_sets = st.number_input(
+                "Sets", min_value=0, max_value=50, key="plan_sets", step=1
+            )
+
+            plan_reps = st.number_input(
+                "Reps per Set", min_value=0, max_value=50, key="plan_reps", step=1
+            )
+
+            st.markdown("")
+
+            start_session_button = st.button(
+                "Start Workout", width="stretch", key="start_session_button"
+            )
+
+            if start_session_button:
+                st.session_state.exercise_type = plan_exercise
+                st.session_state.target_sets = int(plan_sets)
+                st.session_state.reps_per_set = int(plan_reps)
+                st.session_state.reps = 0
+                st.session_state.current_set_reps = 0
+                st.session_state.sets_completed = 0
+                st.session_state.workout_completed = False
+                st.session_state.workout_complete = False
+                st.session_state.workout_started = True
+                st.session_state.set_cycle_started_at = time.time()
+                st.session_state.last_saved_sets_completed = 0
+                st.session_state.last_notified_sets_completed = 0
+                st.session_state.last_notified_workout_complete = False
+
+                if st.session_state.voice_pipeline:
+                    result = st.session_state.voice_pipeline.process_event(
+                        event="workout_started",
+                        exercise=plan_exercise,
+                        metrics={},
+                    )
+
+                    if result:
+                        st.session_state.audio_to_play, st.session_state.coach_feedback = result
+
+                st.rerun()
+        else:
+            exercise = st.session_state.get("exercise_type")
+            sets = st.session_state.get("target_sets", 0)
+            reps = st.session_state.get("reps_per_set", 0)
+
+            st.info(f"**{exercise}** -- {sets} Sets / {reps} Reps")
+
+            end_session_button = st.button(
+                "End Workout", key="end_session_button", width="stretch"
+            )
+
+            if end_session_button:
+                st.session_state.workout_started = False
+
+                if st.session_state.voice_pipeline:
+                    result = st.session_state.voice_pipeline.process_event(
+                        event="workout_completed",
+                        exercise=exercise,
+                        metrics={},
+                    )
+                    if result:
+                        st.session_state.audio_to_play, st.session_state.coach_feedback = result
+
+                st.rerun()
+
+        if workout_started:
+            st.divider()
+
+            exercise = st.session_state.get("exercise_type")
+            total_reps = st.session_state.get("reps", 0)
+            current_set_reps = st.session_state.get("current_set_reps", 0)
+            reps_per_set = st.session_state.get("reps_per_set", 0)
+            sets_completed = st.session_state.get("sets_completed", 0)
+            target_sets = st.session_state.get("target_sets", 0)
+
+            goal_reps = target_sets * reps_per_set
+            st.subheader("Session Goal")
+            if goal_reps > 0:
+                progress_ratio = min(1.0, max(0.0, total_reps / goal_reps))
+                st.progress(
+                    progress_ratio,
+                    text=f"{total_reps} / {goal_reps} reps ({int(round(progress_ratio * 100))}%)",
+                )
+            else:
+                st.progress(0.0, text="Free workout (no rep target set)")
+
+            st.divider()
+
+            st.subheader("Progress")
+
+            st.metric("Total Reps", f"{total_reps}")
+            st.metric("Current Set Reps", f"{current_set_reps} / {reps_per_set}")
+            st.metric("Sets Completed", f"{sets_completed} / {target_sets}")
+
+            st.divider()
+
+            if exercise == "Squats":
+                st.subheader("Squat Metrics")
+                st.metric("Knee Angle", f"{st.session_state.knee_angle}°")
+                st.metric("Back Angle", f"{st.session_state.back_angle}°")
+                st.metric("Depth Status", st.session_state.depth_status)
+
+            elif exercise == "Push-ups":
+                st.subheader("Push-up Metrics")
+                st.metric("Elbow Angle", f"{st.session_state.elbow_angle}°")
+                st.metric("Body Alignment", st.session_state.body_alignment)
+                st.metric("Hip Position", st.session_state.hip_status)
+
+            elif exercise == "Biceps Curls (Dumbbell)":
+                st.subheader("Curl Metrics")
+                st.metric("Elbow Angle", f"{st.session_state.elbow_angle}°")
+                st.metric("Shoulder Stability", st.session_state.shoulder_status)
+                st.metric("Swing Detection", st.session_state.swing_status)
+
+            elif exercise == "Shoulder Press":
+                st.subheader("Shoulder Press Metrics")
+                st.metric("Elbow Angle", f"{st.session_state.elbow_angle}°")
+                st.metric("Arm Extension", st.session_state.extension_status)
+                st.metric("Back Arch", st.session_state.back_arch_status)
+
+            elif exercise == "Lunges":
+                st.subheader("Lunge Metrics")
+                st.metric("Front Knee Angle", f"{st.session_state.front_knee_angle}°")
+                st.metric("Torso Angle", f"{st.session_state.torso_angle}°")
+                st.metric("Balance Status", st.session_state.balance_status)
+
+    st.title("AI Gym Trainer")
+    st.markdown("#### Real-time pose detection with proactive AI voice coaching")
+
+    audio_to_play = st.session_state.pop("audio_to_play", None)
+    if audio_to_play:
+        autoplay_audio(audio_to_play)
+
+    if st.session_state.get("coach_feedback"):
+        st.markdown("")
+        st.success(f"🤖 **Coach:** {st.session_state.coach_feedback}")
+
+    if not workout_started:
+        st.markdown(
+            """
+            <div style="
+                border: 1px dashed rgba(245, 166, 35, 0.55);
+                background-color: #111520;
+                border-radius: 0px;
+                padding: 48px 32px;
+                text-align: center;
+                color: #cbd5e1;
+                margin-top: 24px;
+                margin-bottom: 24px;
+            ">
+                <h2 style="color:#f8fafc; margin-bottom:8px;">👈 Set your workout plan</h2>
+                <p style="font-size:1.05rem; color:#cbd5e1;">
+                    Choose your exercise, sets and reps in the sidebar,<br>
+                    then click <strong>Start Workout</strong> to activate the camera and AI coach.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        context = webrtc_streamer(
+            key="exercise-analysis",
+            mode=WebRtcMode.SENDRECV,
+            video_processor_factory=VideoProcessorClass,
+            rtc_configuration={
+                "iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]
+            },
+            media_stream_constraints={"video": True, "audio": False},
+            async_processing=True,
+        )
+
+        sync_metrics_update(context)
+
+        if context.state.playing:
+            time.sleep(0.25)
+            st.rerun()
+
+        inject_webrtc_styles()
+
+    st.divider()
+
+    st.markdown("#### Workout Analytics Dashboard")
+
+    user_id = st.session_state.get("user_id", 0)
+
+    if isinstance(user_id, int):
+        history_rows = get_users_exercises(user_id)
+        df = build_history_dataframe(history_rows)
+
+        if df.empty:
+            st.info("No workout history yet. Complete a set to unlock your analytics!")
+        else:
+            available_exercises = sorted(df["Exercise"].unique().tolist())
+            selected_exercises = st.multiselect(
+                "Filter by exercise",
+                options=available_exercises,
+                default=available_exercises,
+                key="analytics_exercise_filter",
+            )
+
+            filtered_df = (
+                df[df["Exercise"].isin(selected_exercises)]
+                if selected_exercises
+                else df.iloc[0:0]
+            )
+
+            kpis = compute_kpis(filtered_df)
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Total Reps", f"{kpis['total_reps']}")
+            c2.metric("Total Sets", f"{kpis['total_sets']}")
+            c3.metric("Est. Calories", f"{kpis['est_calories']:.1f}")
+            c4.metric(
+                "Active Streak",
+                f"{kpis['active_streak']} day{'s' if kpis['active_streak'] != 1 else ''}",
+            )
+
+            if not filtered_df.empty:
+                chart_col1, chart_col2 = st.columns(2)
+                with chart_col1:
+                    st.markdown("**Reps by Exercise**")
+                    st.bar_chart(reps_by_exercise(filtered_df), color="#f5a623")
+                with chart_col2:
+                    st.markdown("**Daily Reps Trend**")
+                    st.line_chart(daily_reps_trend(filtered_df), color="#f5a623")
+
+                st.markdown("#### Workout History")
+                agg_df = aggregate_history(filtered_df)
+                st.table(agg_df, border="horizontal")
+
+                csv_bytes = dataframe_to_csv_bytes(agg_df)
+                st.download_button(
+                    label="Export Workout History (CSV)",
+                    data=csv_bytes,
+                    file_name=f"{st.session_state.username or 'workout'}_history.csv",
+                    mime="text/csv",
+                    width="stretch",
+                )
+            else:
+                st.warning("Select at least one exercise to display charts and history.")
+
+
+if __name__ == "__main__":
+    main()

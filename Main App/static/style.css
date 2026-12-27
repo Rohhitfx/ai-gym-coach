@@ -1,0 +1,280 @@
+/* =========================================================
+   GLOBAL THEME & HIGH-CONTRAST DARK MODE
+========================================================= */
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+  background-color: #0A0D14 !important;
+  color: #f8fafc !important;
+}
+
+[data-testid="stHeader"] {
+  background-color: #0A0D14 !important;
+  color: #f8fafc !important;
+}
+
+[data-testid="stHeader"] button,
+[data-testid="stHeader"] svg {
+  color: #f8fafc !important;
+  fill: #f8fafc !important;
+}
+
+[data-testid="stSidebar"],
+[data-testid="stSidebar"] > div:first-child {
+  background-color: #111520 !important;
+  color: #f8fafc !important;
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] small,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+  color: #f8fafc !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+  color: #cbd5e1 !important;
+}
+
+h1, h2, h3, h4, h5, h6,
+p, li, span, label,
+[data-testid="stWidgetLabel"] p,
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3,
+[data-testid="stMarkdownContainer"] h4,
+[data-testid="stMarkdownContainer"] strong {
+  color: #f8fafc !important;
+}
+
+/* =========================================================
+   TYPOGRAPHY (SCOPED – safer)
+========================================================= */
+
+.block-container,
+.block-container * {
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+/* =========================================================
+   LAYOUT
+========================================================= */
+
+.block-container {
+  padding: 3.5rem 2.5rem !important;
+  max-width: 960px !important;
+}
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+button,
+.stButton button,
+.stDownloadButton button,
+[data-testid="stBaseButton-secondaryFormSubmit"],
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-secondary"],
+.MuiBox-root button {
+  background-color: #181D2A !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(248, 250, 252, 0.2) !important;
+  border-radius: 0 !important;
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+button:hover,
+.stButton button:hover,
+.stDownloadButton button:hover,
+[data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+  border-color: #f5a623 !important;
+  color: #f5a623 !important;
+}
+
+/* =========================================================
+   INPUTS & TEXT ELEMENTS
+========================================================= */
+
+input,
+textarea,
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stSelectbox"] > div > div,
+[data-baseweb="select"] > div,
+[data-baseweb="popover"] ul,
+[data-baseweb="menu"] {
+  background-color: #181D2A !important;
+  color: #f8fafc !important;
+  border-radius: 0 !important;
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+[data-testid="stTextInput"] input::placeholder {
+  color: #94a3b8 !important;
+}
+
+[data-baseweb="select"] span,
+[data-baseweb="select"] div,
+div[role="option"],
+div[role="menuitem"] {
+  color: #f8fafc !important;
+}
+
+[data-testid="stForm"] label,
+[data-testid="stForm"] label p,
+[data-testid="stForm"] p {
+  color: #f8fafc !important;
+}
+
+/* =========================================================
+   METRICS
+========================================================= */
+
+[data-testid="stMetric"] {
+  background-color: #181D2A !important;
+  border: 1px solid rgba(248, 250, 252, 0.14) !important;
+  padding: 1rem 1.2rem;
+  border-radius: 0;
+}
+
+[data-testid="stMetric"] div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] div {
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  color: #f8fafc !important;
+}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] p {
+  font-size: 14px !important;
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
+[data-testid="stMetric"] div label p {
+  font-size: 15px !important;
+  color: #cbd5e1 !important;
+}
+
+/* =========================================================
+   TABLES & PROGRESS
+========================================================= */
+
+[data-testid="stTable"] table,
+[data-testid="stTable"] th,
+[data-testid="stTable"] td {
+  color: #f8fafc !important;
+  background-color: #111520 !important;
+  border-color: rgba(248, 250, 252, 0.12) !important;
+}
+
+[data-testid="stTable"] th {
+  color: #f5a623 !important;
+}
+
+[data-testid="stProgress"] > div > div > div > div {
+  background-color: #f5a623 !important;
+}
+
+/* =========================================================
+   CONTAINERS / CARDS
+========================================================= */
+
+.stContainer,
+.stExpander,
+.stTabs,
+.stColumns,
+.stPopover,
+.stAlertContainer,
+.stStatusContainer,
+.stMetric,
+.stTable,
+.stDataFrame,
+.stForm,
+.stSelectbox,
+[data-baseweb="select"] > div,
+[data-testid="stForm"],
+[data-testid="stMetric"],
+[data-testid="stNumberInputContainer"],
+[data-testid="stDataFrameColumnMenu"],
+[data-testid="stHeadingWithActionElements"],
+[data-testid="stCaptionContainer"] p,
+[data-testid="stAlertContentInfo"] p,
+[data-testid="stSidebarNavLink"],
+[data-testid="stMarkdownContainer"] h3,
+[data-baseweb="popover"],
+[data-baseweb="menu"],
+div[role="menu"],
+div[role="menuitem"] {
+  border-radius: 0 !important;
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+/* =========================================================
+   DATAFRAME FIX
+========================================================= */
+
+.stDataFrame,
+.stDataFrame div,
+.stDataFrameGlideDataEditor {
+  border-radius: 0 !important;
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+/* =========================================================
+   INTERACTIVE ELEMENTS
+========================================================= */
+
+.stTextInput,
+.stTextArea,
+.stNumberInput,
+.stSlider,
+.stMultiselect,
+.stRadio,
+.stCheckbox,
+.stToggle,
+.stFileUploader,
+.stColorPicker,
+.stDateInput,
+.stTimeInput,
+.stCameraInput,
+[data-testid="stTextInput"] > div,
+[data-testid="stButton"] button,
+[data-testid="stBaseButton-secondaryFormSubmit"],
+[data-testid="stStatusWidget"] {
+  border-radius: 0 !important;
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+/* =========================================================
+   MARKDOWN
+========================================================= */
+
+[data-testid="stMarkdownContainer"] strong {
+  font-family: 'AdobeClean', sans-serif !important;
+}
+
+/* =========================================================
+   FORM
+========================================================= */
+
+.stForm {
+  margin-top: 2rem !important;
+  padding: 1.5rem 1.25rem !important;
+  background-color: #181D2A !important;
+  border: 1px solid rgba(248, 250, 252, 0.14) !important;
+  color: #f8fafc !important;
+}

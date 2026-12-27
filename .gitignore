@@ -1,0 +1,27 @@
+# Python & virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Secrets & environment
+.env
+.env.local
+*.env
+.streamlit/secrets.toml
+Main App/.streamlit/secrets.toml
+
+# Large ML model (auto-downloaded on first run)
+Main App/ml_models/pose_landmarker_full.task
+*.task
+*.task.tmp
+
+# Local SQLite database (auto-initialized on startup)
+*.db
+*.db-journal
+*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
